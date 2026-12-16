@@ -73,15 +73,15 @@ def llm_answer(message: str, matches: list[KnowledgeItem]) -> str | None:
     )
     instructions = PROMPT_FILE.read_text(encoding="utf-8")
     try:
-        client = OpenAI()
+        client = OpenAI(timeout=20, max_retries=1)
         response = client.responses.create(
             model=os.getenv("OPENAI_MODEL", "gpt-5.6-luna"),
             instructions=instructions,
             input=f"ВОПРОС СОТРУДНИКА:\n{message}\n\nРАЗРЕШЁННЫЙ КОНТЕКСТ:\n{context}",
         )
         return response.output_text.strip()
-    except Exception as exc:
-        print(f"OpenAI unavailable, falling back to demo answers: {exc}")
+    except Exception:
+        print("OpenAI unavailable, using local knowledge")
         return None
 
 
@@ -129,19 +129,20 @@ def chat(payload: ChatRequest) -> ChatResponse:
         )
 
     try:
-        answer = llm_answer(payload.message, matches) or format_demo_answer(matches[0])
-    except Exception as exc:
-        print(f"OpenAI unavailable, falling back to demo answers: {exc}")
-        answer = format_demo_answer(matches[0])
+        generated = llm_answer(payload.message, matches)
+    except Exception:
+        print("OpenAI unavailable, using local knowledge")
+        generated = None
+    answer = generated or format_demo_answer(matches[0])
     return ChatResponse(
         answer=answer,
         status="answered",
         escalation=False,
         sources=[
             Source(id=item.id, category=item.category, title=item.question, updated_at=item.updated_at)
-            for item in matches
+            for item in (matches if generated else matches[:1])
         ],
-        mode="openai" if os.getenv("OPENAI_API_KEY") else "demo",
+        mode="openai" if generated else "demo",
     )
 
 

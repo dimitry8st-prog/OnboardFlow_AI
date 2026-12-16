@@ -29,3 +29,20 @@ def test_unknown_request_does_not_hallucinate():
     assert response.status_code == 200
     assert response.json()["status"] == "not_found"
 
+
+
+def test_provider_failure_uses_only_local_source(monkeypatch, capsys):
+    import app.main as main
+
+    def unavailable(*args):
+        raise TimeoutError("private-test-marker")
+
+    monkeypatch.setenv("OPENAI_API_KEY", "synthetic")
+    monkeypatch.setattr(main, "llm_answer", unavailable)
+    question = "Как мне получить доступ к CRM?"
+    result = client.post("/api/chat", json={"message": question}).json()
+    source = retrieve(question)[0]
+    assert result["mode"] == "demo"
+    assert result["answer"] == main.format_demo_answer(source)
+    assert [item["id"] for item in result["sources"]] == [source.id]
+    assert "private-test-marker" not in capsys.readouterr().out
