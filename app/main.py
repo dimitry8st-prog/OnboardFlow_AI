@@ -60,8 +60,12 @@ def format_demo_answer(item: KnowledgeItem) -> str:
     return "".join(parts)
 
 
+def openai_enabled() -> bool:
+    return os.getenv("APP_MODE") == "openai" and bool(os.getenv("OPENAI_API_KEY", "").strip())
+
+
 def llm_answer(message: str, matches: list[KnowledgeItem]) -> str | None:
-    if not os.getenv("OPENAI_API_KEY"):
+    if not openai_enabled():
         return None
     from openai import OpenAI
 
@@ -95,7 +99,7 @@ def health() -> dict[str, str | int | bool]:
     return {
         "status": "ok",
         "knowledge_items": len(KNOWLEDGE),
-        "openai_enabled": bool(os.getenv("OPENAI_API_KEY")),
+        "openai_enabled": openai_enabled(),
     }
 
 
@@ -129,7 +133,7 @@ def chat(payload: ChatRequest) -> ChatResponse:
         )
 
     try:
-        generated = llm_answer(payload.message, matches)
+        generated = llm_answer(payload.message, matches) if openai_enabled() else None
     except Exception:
         print("OpenAI unavailable, using local knowledge")
         generated = None
