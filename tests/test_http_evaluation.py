@@ -33,6 +33,7 @@ def test_offline_answer_and_source(case, monkeypatch):
     assert data["status"] == case["expected_status"]
     if case["expected_status"] != "answered":
         assert data["escalation"] and data["department"] == case["expected_department"]
+        assert "Запрос не отправлен." in data["answer"]
         assert not data["sources"]
         return
     assert data["mode"] == "demo"
