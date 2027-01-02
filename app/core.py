@@ -49,7 +49,7 @@ def tokens(text: str) -> set[str]:
 
 
 def sensitive_route(message: str) -> str | None:
-    normalized = message.lower()
+    normalized = " ".join(message.lower().split())
     for department, markers in SENSITIVE_ROUTES.items():
         if any(marker in normalized for marker in markers):
             return department
