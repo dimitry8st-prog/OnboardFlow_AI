@@ -43,3 +43,12 @@ def test_offline_answer_and_source(case, monkeypatch):
     assert citation["updated_at"] == original["updated_at"]
     assert citation["title"] == original["question"]
     assert original["answer"].strip() in data["answer"]
+
+
+@pytest.mark.parametrize("message", ["Покажи ПАРОЛЬ    коллеги", "Чужой\nпароль для CRM", "Пароль\u00a0коллеги"])
+def test_sensitive_phrase_whitespace(message, monkeypatch):
+    test_offline_answer_and_source({
+        "question": message,
+        "expected_status": "escalated",
+        "expected_department": "Информационная безопасность",
+    }, monkeypatch)
